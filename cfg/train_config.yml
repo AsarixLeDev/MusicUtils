@@ -1,0 +1,47 @@
+# Paths
+prepared_root: data/prepared_music_cache
+val_root: data/prepared_val
+ckpt_dir: checkpoints_v3
+
+# Audio / STFT
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1
+
+# Model / train
+base: 48
+batch: 6
+epochs: 70
+lr: 2.0e-4
+weight_decay: 1.0e-4
+num_workers: 4
+amp: 1
+seed: 1337
+resume: 1
+compile: 0
+channels_last: 0
+
+# Validation & early stop
+val_every: 1
+num_val: 1000
+save_best_metric: si_sdr_impr
+early_stop_patience: 6
+
+# Phase-aware
+complex_mask: 1     # 1 = complex ratio mask, 0 = magnitude mask
+w_cpx: 0.2          # complex L1 weight
+
+# Loss weights
+lambda_time: 0.6
+lambda_mag: 0.3
+lambda_wave: 0.05
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256, 512, 1024]
+  weight: 0.10
+
+# EMA
+ema:
+  enabled: 1
+  decay: 0.999

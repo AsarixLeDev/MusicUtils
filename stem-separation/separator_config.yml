@@ -1,0 +1,56 @@
+# ==============================
+# Separator v2 configuration
+# ==============================
+
+# --- INPUT SELECTION ---
+# Option A: explicit list of files/globs (supports wildcards)
+input:
+  - "../audio/songs/*.wav"
+  # - "audio/albumA/**/*.flac"
+
+# Option B: or scan a directory with a glob (uncomment these instead of "input")
+# input_dir: "audio/songs"
+# input_glob: "**/*.wav"
+
+# --- OUTPUT LAYOUT ---
+output:
+  root: "../audio/stems_raw"       # where to place per-song folders with stems
+  layout: "flat"          # "flat" => <root>/<songname> ; "mirror" => <root>/<parentDir>/<songname>
+  suffix: ""              # optional suffix appended to folder name
+  print_paths: true
+
+# --- AUDIO / STFT PARAMS ---
+audio:
+  sample_rate: 44100      # internal resample target (Demucs/MDX will handle their own as needed)
+stft:
+  n_fft: 2048
+  hop: 512
+  window: "hann"
+  center: true
+
+# --- MODELS ---
+models:
+  # One or more 4-stem models (Demucs family). You can list multiple to ensemble.
+  four_stem:
+    - "htdemucs_ft.yaml"
+    - "htdemucs.yaml"
+    - "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
+
+  # Optional: vocal-only helpers to refine the vocal mask (MDX/Roformer/UVR vocal models)
+  vocal_only:
+     - "UVR-MDX-NET-Voc_FT.onnx"
+     - "Kim_Vocal_2.onnx"
+    # - "model_mel_band_roformer_ep_3005_sdr_11.4360.ckpt"
+
+# --- MASK FUSION / SMOOTHING ---
+fusion:
+  t_sigma: 0.6            # temporal Gaussian sigma (in STFT frames)
+  f_sigma: 0.45           # frequency Gaussian sigma (in STFT bins)
+
+# --- REFINEMENT ---
+refine:
+  wiener: 1               # 1 = multi-stem Wiener (needs `pip install norbert`)
+  wiener_iters: 1         # iterations for norbert.wiener
+
+# --- MISC ---
+cleanup_tmp: true         # remove temporary model outputs after each file

@@ -1,0 +1,29 @@
+out_root: data/prepared_val_instr_dn_bass
+sr: 44100
+secs: 3.0
+n_fft: 2048
+hop: 512
+stft_cache: 0
+stft_dtype: float32
+
+clean_dirs:
+  - data/MUSDB18HQ/test
+clean_glob: "bass.wav"
+
+noise_dirs:
+  - data/FSD50K/dev_audio
+  - data/DEMAND/48k
+
+chunks_per_track: 6
+max_examples: 700
+
+snr:
+  easy: [5, 5]
+  hard: [5, 5]
+  hard_prob: 0.0
+
+min_rms_db: -36.0
+min_noise_rms_db: -55.0
+
+seed: 4242
+debug_every: 0

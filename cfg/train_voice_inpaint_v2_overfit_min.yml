@@ -1,0 +1,96 @@
+# Paths
+prepared_root: data/prepared_voice_inpaint_v2_overfit
+val_root: data/prepared_voice_inpaint_v2_overfit
+ckpt_dir: checkpoints/voice_inpaint_v2_overfit
+
+# Audio / STFT
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1   # 1 = use STFT in manifest if present, 0 = compute on the fly
+
+# Model
+base: 64        # UNet base channels
+dropout: 0.05
+
+# Training
+batch: 6
+epochs: 40
+lr: 0.0002
+weight_decay: 0.0001
+num_workers: 6
+grad_accum: 1
+grad_clip_norm: 1.0
+amp: 1          # use autocast on
+seed: 1337
+
+ema:
+  enabled: 1
+  decay: 0.999
+  warmup_epochs: 2
+
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256, 512, 1024]
+
+# Loss weights (polar head)
+w_time_in: 1.0      # SI-SDR in-hole (core/center)
+w_mr_in: 0.20       # MR-STFT mag inside
+w_time_out: 0.05    # L1 identity outside hole
+w_l1_in: 0.10       # extra L1 in eroded core (time)
+
+# Currently unused in the polar head (can keep at 0 or experiment)
+w_mrcpx_in: 0.0
+w_ratio_in: 0.0
+w_mag_in: 0.15
+w_rms_in: 0.03
+w_cpx_abs: 0.50     # used only in abs_rect head
+
+# Core emphasis / masks
+erode_frames: 2         # spectrogram-frame erosion for TF mask
+train_erode_frames: 3   # how many hops to erode in time-domain core
+center_gamma: 1.25      # power for mt^gamma for SI-SDR / MR-STFT weighting
+
+# Head configuration
+head_mode: polar_ratio   # "polar_ratio" (default) or "abs_rect"
+
+polar_param: resid       # polar amp param: "resid" or "ratio"
+beta_resid: 1.2
+a_min: 0.9               # floor when mode="ratio"
+
+abs:                     # only used when head_mode="abs_rect"
+  ref: median_in
+  reim_cap: 2.0
+  amp_scale: 3.0
+
+# Caps for polar head
+amp_max: 6.0
+phi_cap: 0.6
+
+# Override caps at eval if you want (otherwise schedules/defaults are used)
+eval_caps: {}            # e.g. {amp_max: 6.0, phi_cap: 0.6}
+
+# Schedules (optional, can leave empty)
+
+# Example: keep as is
+amp_max_schedule:
+  - [0, 6.0]
+phi_cap_schedule:
+  - [0, 0.6]
+
+# Example (commented): start with resid, then switch to ratio at epoch 10
+# param_schedule:
+#   - [0, "resid"]
+#   - [10, "ratio"]
+
+param_schedule: []
+a_min_schedule: []       # e.g. [[0, 0.9], [30, 0.0]]
+
+# Weight schedules (you can leave these empty or fill them)
+w_time_in_schedule: []
+w_time_out_schedule: []
+w_mr_in_schedule: []
+w_l1_in_schedule: []
+w_rms_in_schedule: []
+w_ratio_in_schedule: []
+w_mag_in_schedule: []

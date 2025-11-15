@@ -1,0 +1,26 @@
+out_root: data/prepared_instr_dn
+sr: 44100
+secs: 3.0
+n_fft: 2048
+hop: 512
+stft_cache: 1
+stft_dtype: float32
+clean_dirs:
+  - data/MUSDB18HQ/train
+clean_glob: "*.wav"         # if you have per-stem folders, point to drums/bass/other only
+noise_dirs:
+  - data/FSD50K/dev_audio
+  - data/DEMAND/48k
+  - data/DEMAND/16k
+chunks_per_track: 30
+max_examples: 150000
+snr:
+  easy: [3, 18]
+  hard: [-8, 3]
+  hard_prob: 0.5
+min_rms_db: -36
+min_noise_rms_db: -55
+seed: 1337
+debug_every: 20000
+num_workers: 16               # default: os.cpu_count()
+max_tries_per_example: 50    # each worker keeps trying different offsets/noises

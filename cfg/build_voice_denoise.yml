@@ -1,0 +1,34 @@
+clean_dirs:
+  - data/MUSDB18HQ/train
+clean_glob: "vocals*.wav"
+
+noise_dirs:
+  - data/FSD50K/dev_audio
+  - data/DEMAND/48k
+
+seed: 1337
+debug_every: 20000
+
+out_root: data/prepared_voice_dn
+sr: 44100
+secs: 6.0
+n_fft: 2048
+hop: 512
+chunks_per_track: 6
+max_examples: 20000
+stft_cache: 1
+stft_dtype: float16
+min_rms_db: -40
+min_noise_rms_db: -45
+snr: {easy: [5, 15], hard: [-5, 5], hard_prob: 0.35}
+num_workers: 8
+max_tries_per_example: 50
+
+moises:
+  enabled: 1
+  root: "C:/Users/Mathieu/PycharmProjects/AudioDenoiser/data/moisesdb_v0.1"
+  vocal_folders: ["vocals", "vocal"]
+  noise_folders: ["drums","bass","guitar","other","other_keys","piano","accompaniment","instrumental"]
+  paired_same_track: true
+  per_stem_gain: [0.8, 1.25]
+  keep_individual_vocal_files: true

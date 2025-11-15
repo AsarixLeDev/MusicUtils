@@ -1,0 +1,70 @@
+# ===== Trainer config (overfit sanity check) =====
+prepared_root: data/prepared_voice_inpaint_v2_overfit
+val_root:      data/prepared_voice_inpaint_v2_overfit
+ckpt_dir:      checkpoints/voice_inpaint_v2_overfit_simple
+
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1
+
+base: 64
+batch: 1        # IMPORTANT: 1 sample per batch
+epochs: 200     # fine, it’s 1 example, this is fast
+lr: 0.0005
+warmup_frac: 0.0
+weight_decay: 0.0
+num_workers: 0
+grad_accum: 1
+grad_clip_norm: 0.0
+amp: 0
+seed: 1337
+dropout: 0.0
+
+ema:
+  enabled: 0    # <—— DISABLE EMA for the overfit test
+
+mrstft:
+  ffts: [1024]
+  hops: [256]
+
+# Head & caps
+head_mode: polar_ratio
+polar_param: ratio
+beta_resid: 1.2
+a_min: 0.0
+amp_max: 64.0        # give plenty of headroom
+phi_cap: 3.14        # allow full phase rotation
+
+# Loss weights — pure time L1 in the core for the overfit test
+
+w_ratio_in:  0.0
+w_mag_in:    0.0
+w_rms_in:    0.0
+
+# Hole emphasis
+erode_frames: 0          # no TF erosion
+train_erode_frames: 0    # mt_core == m_t (no erosion)
+center_gamma: 1.0        # no power reweight
+
+# Schedules (disable all)
+amp_max_schedule: []
+phi_cap_schedule: []
+w_time_in_schedule: []
+w_time_out_schedule: []
+w_mr_in_schedule: []
+w_l1_in_schedule: []
+w_rms_in_schedule: []
+w_ratio_in_schedule: []
+w_mag_in_schedule: []
+param_schedule: []
+a_min_schedule: []
+
+oracle_eval: 0
+
+w_l1_in: 1.0      # keep this as your main driver
+w_mr_in: 0.0      # start somewhere between 0.2–0.5
+w_time_in: 0.0    # still no SI-SDR in the loss for now
+w_time_out: 0.01  # tiny outside identity term just in case
+w_mrcpx_in: 0.0
+w_cpx_abs: 0.0

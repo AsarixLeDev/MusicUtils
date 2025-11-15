@@ -1,0 +1,55 @@
+# MUSDB vocals (if you have a vocals-only export, keep clean_glob)
+clean_dirs:
+  - data/MUSDB18HQ/test
+clean_glob: "vocals*.wav"
+
+# Optional MoisesDB (recommended)
+moises:
+  enabled: 0                 # set to 1 to scan Moises vocals and add to clean set
+  root: "data/moisesdb_v0.1"      # path to the top-level Moises dataset
+  vocal_globs:               # optional, tweaked to match typical Moises layouts
+    - "**/vocals/*.wav"
+    - "**/*_vocals.*"
+    - "**/Vocals.*"
+
+# Output
+out_root: data/prepared_val_voice_inpaint
+sr: 44100
+secs: 6.0
+n_fft: 2048
+hop: 512
+chunks_per_track: 8
+max_examples: 300
+
+# Gap generation
+gaps:
+  n_gaps: [1, 3]
+  noise_snr_db: [-5, 5]   # used when mode="noise"
+  mode: "fade"           # NEW: fade/attenuate the voice instead of silence/noise
+  fade_db: [ -18, -32 ]    # random attenuation per gap (in dB). -18 dB ≈ 0.126, -32 dB ≈ 0.025
+  dur_ms: [ 80, 1200 ]
+  fade_ms: 35
+
+# Optional background from non-vocal stems
+mix_background: 0
+bg_snr_db: [5, 20]
+
+# STFT cache (uncompressed NPZ with key 'x' for fast load & compatibility)
+stft_cache: 1
+cache_clean_stft: 1
+stft_dtype: float16
+npz_compress: 0
+
+# Build
+num_workers: 16
+seed: 1337
+
+# Disable background noise bed completely:
+mix-based_background: 0
+
+# Safety filters to reject bad examples (prevent silent rows)
+min_clean_rms_db: -38        # reject if entire clean chunk is below this RMS
+min_outside_rms_db: -35      # reject if RMS outside the masked region is < threshold
+min_mask_coverage: 0.05      # fraction of frames in the hole, >= 5%
+max_mask_coverage: 0.45      # cap coverage to avoid “almost fully muted” chunks
+max_tries_per_example: 30    # resample offsets up to N times before giving up

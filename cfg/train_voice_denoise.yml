@@ -1,0 +1,105 @@
+# -------- TRAIN: music denoiser (voice) --------
+# Paths
+prepared_root: data/prepared_voice_dn
+val_root:      data/prepared_val_voice_dn
+ckpt_dir:      checkpoints/voice_dn
+
+# Audio / STFT
+sr:   44100
+n_fft: 2048
+hop:   512
+use_precomputed_stft: 1   # expects stft/*.npz in prepared/val
+
+# Model / head
+head: polar                # 'polar' | 'rect' | 'mag'
+amp_max: 1.30              # cap amplitude residual (conservative)
+phase_max: 3.1416          # Δφ ∈ (-π, π)
+phase_freeze_epochs: 8        # you already used this successfully
+
+# Capacity / optim
+base: 48
+batch: 6
+epochs: 70
+lr: 5.0e-5
+weight_decay: 1.0e-4
+num_workers: 6
+grad_accum: 1
+grad_clip_norm: 1.0        # clip after unscale (stabilizes late training)
+amp: 1
+compile: 0
+channels_last: 0
+seed: 1337
+resume: 1
+
+w_cpx: 0.05
+mrstft_cpx_weight: 0.01
+mrstft_cpx_ramp: 3
+
+# Loss weights
+lambda_time: 1.0           # SI-SDR
+lambda_mag:  0.15          # STFT magnitude L1
+lambda_wave: 0.00   # add only after things are stable (e.g., 0.01–0.02 around epoch ≥ 12–16)
+w_ratio:     0.00   # add ~0.01 later to avoid amplitude undershoot
+mrstft:
+  ffts:   [1024, 2048, 4096]
+  hops:   [256,  512,  1024]
+  weight: 0.05
+
+# EMA
+ema:
+  enabled: 1
+  decay: 0.999
+  decay_start: 0.90     # fast catch-up
+  decay_final: 0.995    # steady-state smoothing
+  decay_warmup_epochs: 3  # epochs to ramp from start->final
+  eval_warmup_epochs: 2   # validate on raw model for first 2 epochs after resume
+
+# Validation / saving
+val_every: 1
+num_val: 1000
+save_best_metric: si_sdr_impr
+early_stop_patience: 10
+
+# Diagnostics
+debug_mag_phase: 1
+debug_mask_stats: 1
+
+mask_floor: 0.93
+mask_floor_w: 0.02
+
+rms_guard:
+  enabled: 1
+  target: 1.0
+  tol: 0.08
+  weight: 0.05
+
+
+phase_loss:
+  weight: 0.15         # was 0.12
+  ramp_epochs: 16      # was 12 (slower ramp)
+  alpha: 0.5
+  mag_floor: 0.0007
+
+phase_gate:
+  target_coverage: 0.20     # 15% of TF bins
+  span_min: 0.10            # final ±10% around 1.0
+  span_max: 0.25            # early ±25%
+  adapt_lr: 0.00            # how fast to adjust per epoch
+
+phase_amp_prior_weight: 0.02
+
+phi_cap_max: 0.60   # ~34.4°
+phi_cap_gain: 0.04  # slower growth
+
+# Ignore validation items whose clean RMS is below this (in dBFS)
+val_min_clean_rms_db: -60.0
+
+mask_cap: 1.18
+phase_gate_span: 0.14
+
+# final polish (last 3 epochs ramp)
+final_polish:
+  last_k: 3
+  lambda_wave: 0.04       # stronger time L1 at the end
+  mrstft_weight: 0.12     # emphasize perceptual spectral consistency
+  mrstft_cpx_weight: 0.03

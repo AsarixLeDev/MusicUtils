@@ -1,0 +1,36 @@
+# MUSDB18HQ/test vocals → small, stable val set for voice denoising
+out_root: data/prepared_val_voice_dn
+sr: 44100
+secs: 3.5
+n_fft: 2048
+hop: 512
+
+# keep it tiny; computing STFT on-the-fly is fine for val
+stft_cache: 0
+stft_dtype: float32
+
+# Only vocal stems from MUSDB18HQ/test
+clean_dirs:
+  - data/MUSDB18HQ/test
+clean_glob: "vocals.wav"
+
+# Noise: ambient + effects
+noise_dirs:
+  - data/FSD50K/dev_audio
+  - data/DEMAND/48k
+
+# Small & reproducible
+chunks_per_track: 6
+max_examples: 2000
+
+# Fixed SNR for stable metrics
+snr:
+  easy: [4, 6]
+  hard: [3, 5]
+  hard_prob: 0.0
+
+min_rms_db: -38.0
+min_noise_rms_db: -55.0
+
+seed: 4242
+debug_every: 0

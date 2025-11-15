@@ -1,0 +1,122 @@
+# ===== Builder config (use with build_voice_inpaint_v2.py) =====
+out_root: data/prepared_voice_inpaint_v2_overfit
+secs: 6.0
+chunks_per_track: 6
+max_examples: 1
+stft_cache: 1
+stft_dtype: float16
+min_rms_db: -40
+
+clean_dirs:
+  - data/MUSDB18HQ/train
+clean_glob: "vocals*.wav"
+
+moises:
+  enabled: 1
+  root: "C:/Users/Mathieu/PycharmProjects/AudioDenoiser/data/moisesdb_v0.1"
+  vocal_folders: ["vocals", "vocal"]
+
+gap:
+  holes_min: 1
+  holes_max: 3
+  min_sec: 0.10
+  max_sec: 0.80
+  min_fade: 0.05
+  max_fade: 0.25
+  attenuation_db: [-36.0, -8.0]   # never full silence
+
+shade:
+  enabled: 1
+  prob: 0.65
+  lowpass_hz: [250.0, 600.0]
+  level_db:   [-28.0, -16.0]
+
+# ===== Trainer config (use with train_voice_inpainter_v2.py) =====
+prepared_root: data/prepared_voice_inpaint_v2_overfit
+val_root:      data/prepared_voice_inpaint_v2_overfit
+ckpt_dir:      checkpoints/voice_inpaint_v2_overfit
+
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1
+
+base: 64
+batch: 1
+epochs: 50
+lr: 2.0e-4
+weight_decay: 1.0e-4
+num_workers: 0
+grad_accum: 1
+grad_clip_norm: 1.0
+amp: 1
+seed: 1337
+
+ema:
+  enabled: 1
+  decay: 0.999
+  warmup_epochs: 1
+
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256,  512,  1024]
+
+w_amp_in: 2.5      # was 1.0
+w_amp_out: 0.01
+
+amp_max: 6.0          # keep the final cap
+phi_cap: 0.60
+dropout: 0.0
+warmup_frac: 0.0
+
+abs:
+  ref: median_in           # median_in | mean_in  (how we pick a reference magnitude scale)
+  reim_cap: 2.0            # cap for tanh on re/im (before scaling), start 1.5–3.0
+  amp_scale: 3.0           # multiplies the reference magnitude to set the dynamic range
+w_cpx_abs: 0.5             # weight for complex L1 inside gaps (absolute head)
+
+# schedules
+polar_param: resid      # use identity + residual for the first epochs
+
+
+head_mode: polar_ratio
+polar_param_schedule: [[0, "resid"], [4, "ratio"]]  # switch at epoch 4
+a_min: 0.85
+beta_resid: 0.9
+
+# Loss weights
+
+# Hole emphasis
+
+# Schedules (epoch, value)
+w_time_out_schedule: [[0, 0.01], [6, 0.007], [12, 0.005]]
+w_rms_in_schedule:   [[0, 0.03], [6, 0.08], [16, 0.10]]
+w_ratio_in_schedule: [[0, 0.00], [10, 0.03], [16, 0.05]]
+w_mag_in_schedule:   [[0, 0.30], [8, 0.15]]
+
+# Head param schedule
+
+# Caps if you want a gentle ramp
+
+# Let the net rotate phase more (start modest, open up quickly)
+phi_cap_schedule: [[0, 0.60], [3, 1.20], [6, 2.50], [10, 3.14]]  # up to ~π
+
+# Keep amplitude range generous (in inpainting ratios can be big)
+amp_max_schedule: [[0, 3.0], [6, 8.0]]
+
+# If you use a param schedule, keep resid for stability then switch to ratio
+param_schedule: [[0, "resid"], [10, "ratio"]]
+a_min_schedule: [[10, 0.95]]   # only matters after switching to 'ratio'
+
+# --- Loss weights ---
+w_time_in:   1.2
+w_time_out:  0.02
+w_mr_in:     0.20
+w_mrcpx_in:  0.20   # <— turn ON complex MR-STFT inside the hole
+w_mag_in:    0.15
+w_ratio_in:  0.05   # gentle anchor so 'a' tracks true ratio (once in 'ratio' mode)
+w_rms_in:    0.06   # match in-hole energy more strongly
+
+# --- Hole emphasis ---
+erode_frames: 4     # stronger center emphasis (used by your loss masks)
+center_gamma: 1.8

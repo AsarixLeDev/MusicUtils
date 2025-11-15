@@ -1,0 +1,85 @@
+# ===== Builder config (use with build_voice_inpaint_v2.py) =====
+out_root: data/prepared_val_voice_inpaint_v2
+secs: 6.0
+chunks_per_track: 6
+max_examples: 350
+stft_cache: 1
+stft_dtype: float16
+min_rms_db: -40
+
+clean_dirs:
+  - data/MUSDB18HQ/train
+clean_glob: "vocals*.wav"
+
+moises:
+  enabled: 1
+  root: "C:/Users/Mathieu/PycharmProjects/AudioDenoiser/data/moisesdb_v0.1"
+  vocal_folders: ["vocals", "vocal"]
+
+gap:
+  holes_min: 1
+  holes_max: 3
+  min_sec: 0.10
+  max_sec: 0.80
+  min_fade: 0.05
+  max_fade: 0.25
+  attenuation_db: [-36.0, -8.0]   # never full silence
+
+shade:
+  enabled: 1
+  prob: 0.65
+  lowpass_hz: [250.0, 600.0]
+  level_db:   [-28.0, -16.0]
+
+# ===== Trainer config (use with train_voice_inpainter_v2.py) =====
+prepared_root: data/prepared_voice_inpaint_v2
+val_root:      data/prepared_val_voice_inpaint_v2
+ckpt_dir:      checkpoints/voice_inpaint_v2
+
+# Audio / STFT
+sr: 44100
+n_fft: 2048
+hop: 512
+stft_norm: false         # set true if your builder used normalized=True in stft()
+use_precomputed_stft: 1  # 1 if your dataset has stft.mag_noisy/ang_noisy
+
+# Model & Optim
+base: 64
+batch: 6
+epochs: 40
+lr: 2.0e-4
+weight_decay: 1.0e-4
+num_workers: 4
+amp: true
+warmup_frac: 0.05
+dropout: 0.05
+ema:
+  enabled: true
+  warmup_epochs: 2
+  decay: 0.995
+
+# Head limits (absolute magnitude inside)
+amp_max: 3.0     # increase to 4–5 if your STFT is unnormalized
+phi_cap: 1.5     # radians (~86°)
+center_gamma: 1.25
+
+# Loss weights
+w_time_in: 1.0
+w_amp_in: 0.35   # abs |Sc| target in masked TF region
+w_ratio_in: 0.0  # set 0 if using abs; optionally try 0.1
+w_mr_in: 0.30
+w_mrcpx_in: 0.00
+w_hf_in: 0.05    # optional HF emphasis in hole
+hf_cut_hz: 4000
+w_time_out: 0.10
+w_out_amp: 0.30  # identity outside (amp≈1)
+w_out_phi: 0.10  # identity outside (phase≈0)
+
+# MR-STFT bank
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256, 512, 1024]
+
+# Misc
+seed: 1337
+grad_accum: 1

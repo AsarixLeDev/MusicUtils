@@ -1,0 +1,35 @@
+prepared_root: data/prepared_instr_dn
+val_root: data/prepared_val_instr_dn
+ckpt_dir: checkpoints/instr_dn
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1
+base: 64
+batch: 4
+epochs: 70
+lr: 2.0e-4
+weight_decay: 1.0e-4
+num_workers: 4
+amp: 1
+seed: 1337
+resume: 1
+compile: 0
+channels_last: 0
+val_every: 1
+num_val: 1000
+save_best_metric: si_sdr_impr
+early_stop_patience: 5
+complex_mask: 1
+w_cpx: 0.18
+lambda_time: 0.6
+lambda_mag: 0.3
+lambda_wave: 0.05
+grad_accum: 1
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256, 512, 1024]
+  weight: 0.12
+ema:
+  enabled: 1
+  decay: 0.999

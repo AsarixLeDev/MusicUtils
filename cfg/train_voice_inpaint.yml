@@ -1,0 +1,48 @@
+prepared_root: data/prepared_voice_inpaint
+val_root:      data/prepared_val_voice_inpaint
+ckpt_dir:      checkpoints/voice_inpaint
+
+sr: 44100
+n_fft: 2048
+hop: 512
+use_precomputed_stft: 1
+
+base: 48
+batch: 3
+epochs: 40
+lr: 2.0e-4
+weight_decay: 1.0e-4
+num_workers: 6
+grad_accum: 2
+grad_clip_norm: 1.0
+amp: 1
+seed: 1337
+
+ema:
+  enabled: 1
+  decay: 0.999
+
+mrstft:
+  ffts: [1024, 2048, 4096]
+  hops: [256,  512,  1024]
+
+# Loss emphasis
+w_time_in: 1.00      # SI-SDR on masked region
+w_mr_in:   0.15
+w_mrcpx_in: 0.00
+w_time_out: 0.05     # keep identity outside the hole
+
+phi_cap: 0.60
+amp_max: 4.0          # allow up to 4× boost
+m_cap: 1.2            # cap outside-of-hole mask to ~1.2
+amp_cap_in: 4.0       # NEW: cap used *inside* the hole
+
+early_stop_patience: 8
+
+stft_source: "gpu"           # "gpu" (recommended) or "precomputed"
+compile: 0                   # 1 to try torch.compile (PyTorch 2.1+)
+channels_last: 1             # 1 to enable NHWC; disable if you see issues
+mrstft_subset: 0             # 0 = use all scales; e.g., 2 = randomly pick 2 per step
+out_loss_every: 2            # compute outside-gap loss every 2 steps (less CPU/GPU work)
+debug_every_epochs: 1        # write debug WAVs every N epochs (1 = every epoch)
+prefer_tf32: 1               # enable TF32 where supported

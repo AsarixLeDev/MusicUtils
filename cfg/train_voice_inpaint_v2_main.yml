@@ -1,0 +1,119 @@
+# ===== Trainer config (full dataset) =====
+
+# --- DATA ROOTS (adjust to your layout) ---
+prepared_root: data/prepared_voice_inpaint_v2   # <-- change if needed
+val_root:      data/prepared_val_voice_inpaint_v2     # or same root if you only have one manifest
+ckpt_dir:      checkpoints/voice_inpaint_v2_main
+
+# --- AUDIO / STFT ---
+sr:   44100
+n_fft: 2048
+hop:  512
+use_precomputed_stft: 1   # use the .npz STFT cache from your builder
+
+# --- MODEL ---
+base: 64                   # U-Net width
+dropout: 0.05              # some regularization for real training
+
+head_mode:     polar_ratio   # polar multiplicative head
+polar_param:   resid         # start with identity-biased, then switch to ratio via schedule
+beta_resid:    1.2
+a_min:         0.90          # floor for ratio mode
+amp_max:       6.0           # will be ramped up a bit
+phi_cap:       0.60          # phase rotation cap, ramped up via schedule
+
+# --- TRAINING ---
+batch: 2                   # tune for your GPU (4–8 is typical)
+epochs: 200                 # full training; can reduce if you like
+lr: 2.0e-4
+weight_decay: 0.0           # can try 1e-4 if you see overfit
+warmup_frac: 0.02
+num_workers: 4              # or 0 on Windows if workers are annoying
+grad_accum: 1               # bump if you want a larger effective batch
+grad_clip_norm: 1.0
+amp: 1                      # mixed precision ON for speed; set 0 if debugging
+seed: 1337
+
+ema:                        # EMA for stable eval
+  enabled: 1
+  decay: 0.999
+  warmup_epochs: 2
+
+mrstft:                     # multi-res STFT (modest for speed)
+  ffts: [1024, 2048, 4096]
+  hops: [256, 512, 1024]
+
+# --- BASE LOSS WEIGHTS (will be refined by schedules below) ---
+w_time_out:  0.02           # keep outside close to corrupt
+w_mrcpx_in:  0.10           # complex MR-STFT inside hole (mild)
+w_ratio_in:  0.05           # tiny reg: predicted amplitude ratio vs true ratio
+w_rms_in:    0.05           # match energy in hole
+w_mag_in:    0.15           # optional extra mag L1 inside (can stay small)
+w_cpx_abs:   0.0            # only used by abs_rect head; off here
+
+# --- HOLE EMPHASIS (same for train & eval) ---
+erode_frames:       4       # erode TF mask, focus on hole centers
+train_erode_frames: 3       # in hop units (3 * hop samples) for core time mask
+center_gamma:       1.8     # >1 => weight center of hole more in SI-SDR
+
+# --- EVAL CAPS (optional override; here we reuse training caps) ---
+eval_caps:
+  amp_max: 8.0              # allow a bit more freedom at eval
+  phi_cap: 3.14             # full phase rotation
+
+# --- SCHEDULES (epoch, value) ---
+
+# Let the polar head start conservative then open up
+amp_max_schedule:
+  - [0,  3.0]               # start with small ratio to keep stable
+  - [10, 6.0]               # open up after warmup
+  - [40, 10.0]              # optional: more headroom later
+
+phi_cap_schedule:
+  - [0,  0.6]
+  - [5,  1.5]
+  - [15, 3.14]              # allow full phase rotation once stable
+
+# Start in 'resid' mode, then switch to pure ratio with a decent floor
+param_schedule:
+  - [0,  "resid"]           # first epochs: a ≈ 1 + β*tanh()
+  - [15, "ratio"]           # after 15 epochs, true ratio mode
+
+a_min_schedule:
+  - [15, 0.8]               # once in ratio mode, enforce amplitude floor
+  - [40, 0.9]
+
+# Weight schedules – ramp in SI-SDR and MR-STFT after a short warmup
+
+w_time_out_schedule:
+  - [0,  0.05]
+  - [30, 0.02]
+  - [80, 0.01]              # gradually relax outside constraint
+
+# Optional extra regularizers (can be left as constants if you prefer)
+w_rms_in_schedule: []
+w_ratio_in_schedule: []
+w_mag_in_schedule: []
+w_mrcpx_in_schedule: []     # (not used in code, but reserved here)
+
+# No special oracle tricks in real training
+oracle_eval: 0
+
+w_l1_in: 1.0
+w_l1_in_schedule:
+  - [0,   1.0]
+  - [60,  0.8]
+  - [120, 0.6]
+
+# SI-SDR inside: gentle ramp
+w_time_in: 0.0
+w_time_in_schedule:
+  - [0,   0.0]   # epochs 0–20: no SI-SDR in loss
+  - [20,  0.5]   # 20–80: moderate
+  - [80,  1.0]   # later: full weight if you want
+
+w_mr_in: 0.3
+w_mr_in_schedule:
+  - [0,  0.15]
+  - [10, 0.25]
+  - [30, 0.30]
